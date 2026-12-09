@@ -1,0 +1,69 @@
+name: 学校通知监控
+
+# 每 10 分钟检查一次
+# 注意：GitHub 的定时任务在整点前后比较拥挤，实际可能延迟 3~15 分钟
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "只发一条测试消息，验证微信能不能收到"
+        type: boolean
+        default: true
+      seed:
+        description: "只初始化（把现有通知记为已读，不推送）"
+        type: boolean
+        default: false
+
+# 需要写权限，用来把「已读记录」存到 state 分支
+permissions:
+  contents: write
+
+# 同一时间只跑一个，避免两次任务抢着写状态
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 取回上次的已读记录
+        run: |
+          if git fetch origin state 2>/dev/null; then
+            git show FETCH_HEAD:state.json > state.json && echo "已恢复 state.json" || echo "state.json 读取失败，按首次运行处理"
+          else
+            echo "还没有 state 分支，本次是第一次运行"
+          fi
+
+      - name: 检查更新并推送
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          TEST_MODE: ${{ inputs.test }}
+          SEED_ONLY: ${{ inputs.seed }}
+        run: |
+          python3 --version
+          python3 notify.py
+
+      - name: 保存已读记录
+        if: always()
+        run: |
+          if [ ! -f state.json ]; then echo "没有 state.json，跳过"; exit 0; fi
+          git config user.name "notify-bot"
+          git config user.email "notify-bot@users.noreply.github.com"
+          git checkout -B state
+          git add -f state.json
+          if git commit -m "state $(date -u +%FT%TZ) [skip ci]"; then
+            git push -f origin state
+          else
+            echo "状态无变化，不提交"
+          fi

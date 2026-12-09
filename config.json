@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "name": "通知公告",
+      "url": "https://www.tsc.edu.cn/col/1421216934829/index.html",
+      "base": "https://www.tsc.edu.cn"
+    },
+    {
+      "name": "教务处",
+      "url": "https://jwc.tsc.edu.cn/col/1324260039640/index.html",
+      "base": "https://jwc.tsc.edu.cn"
+    },
+    {
+      "name": "团委",
+      "url": "https://tw.tsc.edu.cn/col/1643003503203/index.html",
+      "base": "https://tw.tsc.edu.cn"
+    },
+    {
+      "name": "学生处",
+      "url": "https://xsc.tsc.edu.cn/col/1323759708656/index.html",
+      "base": "https://xsc.tsc.edu.cn"
+    }
+  ]
+}
